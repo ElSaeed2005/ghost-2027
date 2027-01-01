@@ -65,7 +65,7 @@ const Store = (() => {
 
   let sb = null;
   const startSupabase = async () => {
-    status.canLogin = true; set('local', 'محفوظ على الجهاز ده. سجل دخول عشان يتزامن');
+    status.canLogin = true; set('local', 'على الجهاز ده بس. سجل دخول');
     await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'supabase.js'; s.onload = ok; s.onerror = no; document.head.append(s); });
     sb = supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseKey);
     const pull = async () => {
@@ -77,7 +77,7 @@ const Store = (() => {
     };
     const enter = (session) => {
       const u = session && session.user;
-      if (!u) { cloud = null; status.user = ''; set('local', 'محفوظ على الجهاز ده. سجل دخول عشان يتزامن'); return; }
+      if (!u) { cloud = null; status.user = ''; set('local', 'على الجهاز ده بس. سجل دخول'); return; }
       if (status.user === u.email && cloud) return;
       status.user = u.email;
       cloud = {
