@@ -1,5 +1,5 @@
 // يحفظ ملفات الموقع على الجهاز. غيّر الرقم مع كل تعديل عشان النسخة الجديدة تنزل.
-const V = 'ghost-14';
+const V = 'ghost-15';
 const FILES = ['./', 'config.js', 'data.js', 'back.js', 'skill.js', 'free.js', 'oscp.js', 'store.js', 'app.js', 'supabase.js', 'manifest.webmanifest', 'icon-192.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(V).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('ghost-') && x !== V && x !== 'ghost-fonts').map((x) => caches.delete(x)))).then(() => self.clients.claim())));
