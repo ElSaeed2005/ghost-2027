@@ -14,7 +14,7 @@
   // مهام اليوم من بيانات الخطة
   const tasksOf = (m, d) => {
     const r = PLAN[m][d]; if (!r) return [];
-    const L = r[6], pen = L.filter((l) => l[0] === 'pen'), rest = L.filter((l) => l[0] !== 'pen'), t = [];
+    const help = r[6].filter((l) => l[6]), L = r[6].filter((l) => !l[6]), pen = L.filter((l) => l[0] === 'pen'), rest = L.filter((l) => l[0] !== 'pen'), t = [];
     const push = ['push', 'ارفع الشغل واكتب 3 سطور', 'على GitHub، في آخر ربع ساعة', '5:45', [['code', 'افتح GitHub', 'https://github.com/', 'GitHub', 'github.com', 'https://www.google.com/search?q=github']]];
     if (m === 1) {
       const js = r[0] === 'JS', proj = r[0] === 'مشروع', first = d === 2;
@@ -22,13 +22,13 @@
       if (js) t.push(['read', 'اقرأ الصفحات وجرّب الكود', r[4], first ? '3:10' : '3:00', rest]);
       else if (!proj) t.push(['read', 'اتفرج على الدروس وجرّب الكود', r[4], '3:00', rest]);
       if (pen.length) t.push(['solve', 'حل التكليفات لوحدك', js ? 'والملف مقفول، وبعدها قارن بالحل' : 'وبعدها قارن بالحل', js ? '4:20' : '4:50', pen]);
-      t.push(['build', (proj ? '' : 'ابني: ') + r[5], 'ده أهم جزء في المحطة', proj ? '3:00' : js ? '4:55' : '5:10', proj ? rest.filter((l) => l[2] !== 'https://github.com/') : []]);
+      t.push(['build', (proj ? '' : 'ابني: ') + r[5], 'ده أهم جزء في المحطة', proj ? '3:00' : js ? '4:55' : '5:10', help, STEPS[d]]);
     } else {
       const late = rest.filter((l) => /لو احتجته|بعد ما تخلص/.test(l[1])), rest2 = rest.filter((l) => !late.includes(l)), play = rest2.filter((l) => l[0] === 'play'), doc = rest2.filter((l) => l[0] !== 'play');
       if (pen.length) t.push(['prob', 'حل مسألة اليوم', '25 دقيقة، وبعدها شوف الحل', '3:00', pen]);
       else t.push(['prob', 'راجع أصعب مسألة قابلتك', '25 دقيقة', '3:00', []]);
       if (play.length) t.push(['watch', 'اتفرج على الجزء بتاع النهارده', 'واكتب الكود معاه', '3:25', play]);
-      t.push(['build', r[2], r[3] !== r[2] ? r[0] : 'ده أهم جزء في المحطة', play.length ? '4:10' : '3:25', doc.concat(late)]);
+      t.push(['build', r[2], r[3] !== r[2] ? r[0] : 'ده أهم جزء في المحطة', play.length ? '4:10' : '3:25', doc.concat(late), doc.length + late.length ? null : ['اقفل الفيديو وابني الجزء ده لوحدك', 'لو وقفت، لينكاته في المهمة اللي فوق']]);
     }
     return t.concat([push]);
   };
@@ -64,8 +64,8 @@
     const sky = SKY.map((x, i) => `<div class="st${x[4] ? ' w' : ''}${c.st === i ? ' now' : ''}" style="background:linear-gradient(to left,${x[2]} 62%,${x[3]})"><div>${x[0]}</div><h2>${x[1]}</h2>${i ? x[5] : ghost(74, 87, n, N, 'g1')}<div class="nt">${c.st === i ? 'إنت هنا' : i === 0 ? (N && n === N ? 'المحطة خلصت!' : `${n} من ${N} مهام`) : i === 5 ? 'من غير مذاكرة' : 'مستنية تفاصيلك'}</div></div>`).join('');
     const body = !r ? `<section class="card up"><h2 style="font-size:28px">يوم الراحة</h2><p>مفيش دروس ولا مشاريع. ارتاح عشان تكمل الأسبوع الجاي.</p></section>` : `<section class="card tasks up">${S.party ? `<div class="cf" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${['#3c4fe0', '#ffd25e', '#ffab94', '#a8defa'][i % 4]};animation-delay:${(i % 7) * .09}s"></i>`).join('')}</div>` : ''}
 <h2>${esc(r[3])}</h2><p class="mut" style="margin:4px 0 14px">${esc(r[4])}</p>
-${ts.map((t, i) => { const on = Store.get(k, t[0]) === true; return `<div class="task${i === next ? ' next' : ''}"><button type="button" class="tk" data-task="${t[0]}" aria-pressed="${on}"><i class="${S.last === t[0] && on ? 'pop' : ''}">${TICK(20, '#fff')}</i><span><strong>${esc(t[1])}</strong><small>${esc(t[2])}</small></span><time>${t[3]}</time></button>${t[0] === 'push' ? `<div class="notes">${['اتعلمت إيه؟', 'وقفت في إيه؟', 'هراجع إيه؟'].map((q, j) => `<label for="n${j}">${q}<textarea id="n${j}" data-note="n${j}" rows="1" maxlength="2000"></textarea></label>`).join('')}</div>` : ''}${links(t[4])}</div>`; }).join('')}</section>`;
-    const side = `<div class="side">${r ? `<section class="card gold"><h2>هتسلّم إيه النهارده</h2><p style="margin:6px 0 0;font-size:18px">${esc(r[5])}</p><p style="margin:8px 0 0">${m === 1 ? 'من غير ما تفتح حاجة. لو وقفت أكتر من 20 دقيقة، ارجع للدرس وبس.' : 'لو وقفت أكتر من 20 دقيقة، ارجع للفيديو وبس.'}</p></section>` : ''}
+${ts.map((t, i) => { const on = Store.get(k, t[0]) === true; return `<div class="task${i === next ? ' next' : ''}"><button type="button" class="tk" data-task="${t[0]}" aria-pressed="${on}"><i class="${S.last === t[0] && on ? 'pop' : ''}">${TICK(20, '#fff')}</i><span><strong>${esc(t[1])}</strong><small>${esc(t[2])}</small></span><time>${t[3]}</time></button>${t[0] === 'push' ? `<div class="notes">${['اتعلمت إيه؟', 'وقفت في إيه؟', 'هراجع إيه؟'].map((q, j) => `<label for="n${j}">${q}<textarea id="n${j}" data-note="n${j}" rows="1" maxlength="2000"></textarea></label>`).join('')}</div>` : ''}${t[5] ? `<ul class="steps">${t[5].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${links(t[4])}</div>`; }).join('')}</section>`;
+    const side = `<div class="side">${r ? `<section class="card gold"><h2>هتسلّم إيه النهارده</h2><p style="margin:6px 0 0;font-size:18px">${esc(r[5])}</p>${m === 1 ? `<ul style="margin:6px 0 0;padding-inline-start:20px">${STEPS[d].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<p style="margin:8px 0 0">${m === 1 ? 'من غير ما تفتح حاجة. لو وقفت أكتر من 20 دقيقة، ارجع للدرس وبس.' : 'لو وقفت أكتر من 20 دقيقة، ارجع للفيديو وبس.'}</p></section>` : ''}
 <section class="card"><h2 style="margin-bottom:10px">تقدمك</h2><div class="pr"><span>مهام اليوم ده</span><strong>${n} من ${N}</strong></div><div class="meter"><i style="width:${N ? n / N * 100 : 0}%"></i></div><div class="pr"><span>أيام خلصت في ${MONTHS[m].n}</span><strong>${s.by[m]} من ${Object.keys(PLAN[m]).length}</strong></div><div class="pr"><span>أيام ورا بعض</span><strong>${s.streak}</strong></div><div class="pr"><span>تطبيقات خلصتها</span><strong>${s.built}</strong></div></section></div>`;
     return `<div class="head"><section class="hero wrap"><svg viewBox="0 0 1360 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g class="tw" fill="#fff"><circle cx="120" cy="40" r="2"/><circle cx="430" cy="90" r="1.700"/><circle cx="700" cy="30" r="2"/><circle cx="900" cy="130" r="1.800"/></g><g class="tw" fill="#ffd25e" style="animation-delay:1.200s"><circle cx="250" cy="110" r="2"/><circle cx="560" cy="50" r="1.800"/><circle cx="1010" cy="60" r="2"/></g></svg>
 <div><h1>${wday(m, d)} ${d} ${MONTHS[m].n}</h1><p>${sub}</p><div class="daynav"><button type="button" data-step="-1" ${m === 1 && d === 2 ? 'disabled' : ''}>اليوم اللي قبله</button>${onCur ? '' : '<button type="button" data-step="0">ارجع للنهارده</button>'}<button type="button" data-step="1" ${m === 6 && d === 30 ? 'disabled' : ''}>اليوم اللي بعده</button></div></div><div class="left" id="left">${c.html}</div></section></div>
