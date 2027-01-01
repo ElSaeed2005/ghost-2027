@@ -4,7 +4,7 @@
   const two = (n) => String(n).padStart(2, '0');
   const key = (m, d) => '2027-' + two(m) + '-' + two(d);
   const wday = (m, d) => WEEK[(new Date(2027, m - 1, d).getDay() + 1) % 7];
-  const STN = [{ name: 'الفرونت اند', plan: PLAN, months: MONTHS, pre: '' }, { name: 'الباك اند', plan: BACK, months: MONTHS.map((x, i) => x && { ...x, ...MONTHS_B[i] }), pre: 'b' }, { name: 'AI وموشن وبيزنس', plan: SKILL, months: MONTHS.map((x, i) => x && { ...x, ...MONTHS_S[i] }), pre: 's' }, { name: 'فري لانس وإنجليزي', plan: FREE, months: MONTHS.map((x, i) => x && { ...x, ...MONTHS_F[i] }), pre: 'f' }];
+  const STN = [{ name: 'الفرونت اند', plan: PLAN, months: MONTHS, pre: '' }, { name: 'الباك اند', plan: BACK, months: MONTHS.map((x, i) => x && { ...x, ...MONTHS_B[i] }), pre: 'b' }, { name: 'AI وموشن وبيزنس', plan: SKILL, months: MONTHS.map((x, i) => x && { ...x, ...MONTHS_S[i] }), pre: 's' }, { name: 'فري لانس وإنجليزي', plan: FREE, months: MONTHS.map((x, i) => x && { ...x, ...MONTHS_F[i] }), pre: 'f' }, { name: 'الأمن السيبراني', plan: OSCP, months: MONTHS.map((x, i) => x && { ...x, ...MONTHS_O[i] }), pre: 'o' }];
   const NS = STN.length;
   const LIST = []; for (let m = 1; m <= 6; m++) for (const d of Object.keys(PLAN[m])) LIST.push([m, +d]);
   const TICK = (s, c) => `<svg width="${s}" height="${s}" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.500l4 4 8-9" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -16,7 +16,16 @@
   // مهام اليوم من بيانات الخطة
   // الوقت الحالي بيختار المحطة: كل 3 ساعات محطة، وبره المحطات الجاهزة الفرونت
   const nowSt = () => { const h = nowDate().getHours(); const i = Math.floor((h - 3) / 3); return i > 0 && i < NS ? i : 0; };
-  const tasksOf = (m, d, st) => st === 3 ? freeTasks(m, d) : st === 2 ? skillTasks(m, d) : st === 1 ? backTasks(m, d) : frontTasks(m, d);
+  const tasksOf = (m, d, st) => st === 4 ? oscpTasks(m, d) : st === 3 ? freeTasks(m, d) : st === 2 ? skillTasks(m, d) : st === 1 ? backTasks(m, d) : frontTasks(m, d);
+  // المحطة 5: OSCP — نص ساعة تعلّم، والباقي تطبيق بإيدك، وآخر ربع ساعة كتابة
+  const oscpTasks = (m, d) => {
+    const r = OSCP[m][d]; if (!r) return [];
+    const learn = r[9] || [], prac = r[10] || [], fun = r[11] || [], t = [];
+    if (learn.length) t.push(['olearn', learn.some((l) => l[0] === 'play') ? 'اتفرّج واقرا الفكرة' : 'اقرا وافهم الفكرة', r[4], '3:00', learn]);
+    t.push(['obuild', r[5], learn.length ? 'ده أهم جزء: طبّق بإيدك' : r[4], learn.length ? '3:40' : '3:00', prac, r[8]]);
+    t.push(['opush', 'اكتب في 15 دقيقة إزاي دخلت', 'ده مرجعك لو قابلت جهاز شبهه', '5:45', fun]);
+    return t;
+  };
   // المحطة 3: ساعتين ونص مهارة، وآخر نص ساعة قراءة
   const skillTasks = (m, d) => {
     const r = SKILL[m][d]; if (!r) return [];
@@ -80,7 +89,7 @@
   const links = (a) => a.length ? `<div class="lk">${a.map(link).join('')}</div>` : '';
   const GP = 'M2 38V17a15 15 0 0 1 30 0v21c-1.700 0-2.900-3.400-5-3.400S23.700 38 22 38s-2.900-3.400-5-3.400S13.700 38 12 38s-2.900-3.400-5-3.400S3.700 38 2 38z';
   const ghost = (w, h, n, N, id) => `<svg class="bob" width="${w}" height="${h}" viewBox="0 0 34 40" role="img" aria-label="الشبح اتملى ${n} من ${N}"><defs><clipPath id="${id}"><path d="${GP}"/></clipPath></defs><g clip-path="url(#${id})"><rect width="34" height="40" fill="#7f8ae6"/><rect y="${38 - 38 * (N ? n / N : 0)}" width="34" height="42" fill="#fff"/></g>${N && n === N ? '<g fill="none" stroke="#10163f" stroke-width="1.600" stroke-linecap="round"><path d="M9.500 17.500q2.500-3.200 5 0M19.500 17.500q2.500-3.200 5 0M14 22.500q3 3 6 0"/></g>' : '<g fill="#10163f"><circle cx="12" cy="17" r="2.400"/><circle cx="22" cy="17" r="2.400"/></g>'}</svg>`;
-  const SKY = [['3:00 - 6:00 فجرًا', 'الفرونت اند', '#27318a', '#b36f8f', 1, ''], ['6:00 - 9:00', 'الباك اند', '#ffab94', '#ffcaa4', 0, '<svg width="76" height="60" viewBox="0 0 76 60" aria-hidden="true"><path d="M14 46a24 24 0 0 1 48 0z" fill="#fff0c9"/><path d="M4 52h68M38 6v8M10 18l6 6M66 18l-6 6" stroke="#fff0c9" stroke-width="4" stroke-linecap="round"/></svg>'], ['9:00 - 12:00', 'AI وموشن وبيزنس', '#ffdba6', '#cfe4dc', 0, '<svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="13" fill="#fff"/><path d="M30 4v7M30 49v7M4 30h7M49 30h7M12 12l5 5M43 43l5 5M48 12l-5 5M17 43l-5 5" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>'], ['12:00 - 3:00', 'فري لانس وإنجليزي', '#a8defa', '#d9d9b8', 0, '<svg width="92" height="60" viewBox="0 0 92 60" aria-hidden="true"><circle cx="62" cy="22" r="14" fill="#ffd25e"/><path d="M20 52a13 13 0 0 1 1-26 18 18 0 0 1 34 3 12 12 0 0 1 3 23z" fill="#fff"/></svg>'], ['3:00 - 6:00', 'المحطة 5', '#ffcf73', '#e59a78', 0, '<svg width="76" height="60" viewBox="0 0 76 60" aria-hidden="true"><circle cx="38" cy="26" r="18" fill="#fff6dc"/><path d="M6 50h64M18 57h40" stroke="#fff6dc" stroke-width="4" stroke-linecap="round"/></svg>'], ['6:00 - 9:00 مساءً', 'جيم وصلاة وأكل', '#5a3d7a', '#2a2358', 1, '<svg width="76" height="60" viewBox="0 0 76 60" aria-hidden="true"><path d="M44 8a22 22 0 1 0 14 36A20 20 0 0 1 44 8z" fill="#ffe9ae"/><g class="tw" fill="#fff"><circle cx="62" cy="14" r="2.500"/><circle cx="70" cy="30" r="1.800"/></g></svg>']];
+  const SKY = [['3:00 - 6:00 فجرًا', 'الفرونت اند', '#27318a', '#b36f8f', 1, ''], ['6:00 - 9:00', 'الباك اند', '#ffab94', '#ffcaa4', 0, '<svg width="76" height="60" viewBox="0 0 76 60" aria-hidden="true"><path d="M14 46a24 24 0 0 1 48 0z" fill="#fff0c9"/><path d="M4 52h68M38 6v8M10 18l6 6M66 18l-6 6" stroke="#fff0c9" stroke-width="4" stroke-linecap="round"/></svg>'], ['9:00 - 12:00', 'AI وموشن وبيزنس', '#ffdba6', '#cfe4dc', 0, '<svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="13" fill="#fff"/><path d="M30 4v7M30 49v7M4 30h7M49 30h7M12 12l5 5M43 43l5 5M48 12l-5 5M17 43l-5 5" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>'], ['12:00 - 3:00', 'فري لانس وإنجليزي', '#a8defa', '#d9d9b8', 0, '<svg width="92" height="60" viewBox="0 0 92 60" aria-hidden="true"><circle cx="62" cy="22" r="14" fill="#ffd25e"/><path d="M20 52a13 13 0 0 1 1-26 18 18 0 0 1 34 3 12 12 0 0 1 3 23z" fill="#fff"/></svg>'], ['3:00 - 6:00', 'الأمن السيبراني', '#ffcf73', '#e59a78', 0, '<svg width="76" height="60" viewBox="0 0 76 60" aria-hidden="true"><circle cx="38" cy="26" r="18" fill="#fff6dc"/><path d="M6 50h64M18 57h40" stroke="#fff6dc" stroke-width="4" stroke-linecap="round"/></svg>'], ['6:00 - 9:00 مساءً', 'جيم وصلاة وأكل', '#5a3d7a', '#2a2358', 1, '<svg width="76" height="60" viewBox="0 0 76 60" aria-hidden="true"><path d="M44 8a22 22 0 1 0 14 36A20 20 0 0 1 44 8z" fill="#ffe9ae"/><g class="tw" fill="#fff"><circle cx="62" cy="14" r="2.500"/><circle cx="70" cy="30" r="1.800"/></g></svg>']];
   const clock = () => {
     const t = nowDate(), min = t.getHours() * 60 + t.getMinutes(), [m, d] = S.at, isToday = t.getFullYear() === 2027 && t.getMonth() + 1 === m && t.getDate() === d;
     const f = (n) => Math.floor(n / 60) + ':' + two(n % 60);
