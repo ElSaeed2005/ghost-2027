@@ -77,6 +77,16 @@
     return t.concat([push]);
   };
   const doneCount = (m, d, st) => tasksOf(m, d, st).filter((t) => Store.get(key(m, d), t[0]) === true).length;
+  // الجمعة: اللي مخلصش في الست أيام اللي فاتوا
+  const getExtra = (kk) => { try { const v = Store.get(kk, 'extra'); return v ? JSON.parse(v) : []; } catch (e) { return []; } };
+  const weekUndone = (fm, fd) => {
+    const F = new Date(2027, fm - 1, fd), out = [];
+    for (const [m2, d2] of LIST) {
+      const diff = (F - new Date(2027, m2 - 1, d2)) / 864e5;
+      if (diff >= 1 && diff <= 6) for (let i = 0; i < NS; i++) for (const t of tasksOf(m2, d2, i)) if (Store.get(key(m2, d2), t[0]) !== true) out.push({ m: m2, d: d2, st: i, id: t[0], title: t[1] });
+    }
+    return out;
+  };
   const full = (m, d, st) => { const t = tasksOf(m, d, st); return t.length > 0 && doneCount(m, d, st) === t.length; };
   const stat = () => {
     const by = STN.map(() => ({})), days = STN.map(() => 0); let tasks = 0, built = 0;
@@ -105,7 +115,16 @@
     const t0 = new Date(2027, m - 1, d), cur = current(), onCur = cur[0] === m && cur[1] === d;
     const sub = !r ? 'الجمعة راحة. مفيش مذاكرة النهارده.' : c.st >= 0 ? (c.st < 5 ? `5 محطات مذاكرة، والسادسة ليك إنت. دلوقتي في المحطة ${c.st + 1}.` : 'خلصت المذاكرة. الوقت ده ليك إنت.') : '5 محطات مذاكرة، والسادسة ليك إنت.';
     const sky = SKY.map((x, i) => `<${i < NS ? 'button type="button" data-st="' + i + '" aria-pressed="' + (st === i) + '"' : 'div'} class="st${x[4] ? ' w' : ''}${c.st === i ? ' now' : ''}${i < NS && st === i && r ? ' sel' : ''}" style="background:linear-gradient(to left,${x[2]} 62%,${x[3]})"><span>${x[0]}</span><strong class="al">${x[1]}</strong>${i ? x[5] : ghost(74, 87, ...cnt[0], 'g1')}<div class="nt">${i < NS && cnt[i][1] ? (c.st === i ? 'إنت هنا، ' : '') + (cnt[i][0] === cnt[i][1] ? 'خلصت!' : `${cnt[i][0]} من ${cnt[i][1]}`) : c.st === i ? 'إنت هنا' : i === 5 ? 'من غير مذاكرة' : i < NS ? 'راحة' : 'مستنية تفاصيلك'}</div></${i < NS ? 'button' : 'div'}>`).join('');
-    const body = !r ? `<section class="card up"><h2 style="font-size:28px">يوم الراحة</h2><p>مفيش دروس ولا مشاريع. ارتاح عشان تكمل الأسبوع الجاي.</p></section>` : `<section class="card tasks up">${S.party ? `<div class="cf" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${['#3c4fe0', '#ffd25e', '#ffab94', '#a8defa'][i % 4]};animation-delay:${(i % 7) * .09}s"></i>`).join('')}</div>` : ''}
+    const fridayBody = () => {
+      const kk = key(m, d), und = weekUndone(m, d), extra = getExtra(kk), byDay = {};
+      und.forEach((u) => { const gk = u.m + '-' + u.d; (byDay[gk] = byDay[gk] || []).push(u); });
+      const gks = Object.keys(byDay).sort((x, y) => { const a2 = x.split('-').map(Number), b2 = y.split('-').map(Number); return a2[0] - b2[0] || a2[1] - b2[1]; });
+      const addbox = `<div class="addx"><input id="exn" type="text" placeholder="اكتب حاجة مخلصتهاش وضيفها..." maxlength="140" dir="auto"><button type="button" class="btn gold" data-addextra="1">+ أضف</button></div>`;
+      const ex = extra.length ? `<h3 class="cuh">اللي ضفته إنت</h3>` + extra.map((x, i) => `<div class="task"><div class="tk"><button type="button" class="ck" data-xtog="${i}" aria-pressed="${!!x.d}"><i>${TICK(20, '#fff')}</i></button><span class="ex cux${x.d ? ' done' : ''}"><strong>${esc(x.t)}</strong></span><button type="button" class="xdel" data-xdel="${i}" aria-label="احذف">\u00d7</button></div></div>`).join('') : '';
+      const un = gks.length ? gks.map((gk) => { const it = byDay[gk], im = it[0].m, id = it[0].d; return `<h3 class="cuh">${wday(im, id)} ${id} ${MONTHS[im].n}</h3>` + it.map((u) => `<div class="task"><div class="tk"><button type="button" class="ck" data-undone="${u.m}|${u.d}|${u.st}|${u.id}" aria-pressed="false" aria-label="خلصت: ${esc(u.title)}"><i>${TICK(20, '#fff')}</i></button><span class="ex cux"><strong>${esc(u.title)}</strong><small>${esc(STN[u.st].name)}</small></span></div></div>`).join(''); }).join('') : `<p class="mut" style="margin:16px 0 4px">مفيش حاجة ناقصة من الأسبوع — كله متقفل! استمتع بجمعتك. \ud83d\udc7b</p>`;
+      return `<section class="card up"><h2 style="font-size:26px">ما لم يتم إنجازه</h2><p class="mut" style="margin:6px 0 2px">كل اللي مخلصتهوش في الست أيام اللي فاتوا، من كل المحطات. قفّله النهارده، أو ضيف حاجة من عندك.</p>${addbox}${ex}${un}</section>`;
+    };
+    const body = !r ? fridayBody() : `<section class="card tasks up">${S.party ? `<div class="cf" aria-hidden="true">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${['#3c4fe0', '#ffd25e', '#ffab94', '#a8defa'][i % 4]};animation-delay:${(i % 7) * .09}s"></i>`).join('')}</div>` : ''}
 <div class="tabs" role="group" aria-label="اختار المحطة">${STN.map((x, i) => `<button type="button" data-st="${i}" aria-pressed="${st === i}">${x.name} <small>${cnt[i][0]} من ${cnt[i][1]}</small></button>`).join('')}</div>
 <h2>${esc(r[3])}</h2><div class="sub"><p class="mut">${esc(r[4])}</p><button type="button" class="lnk" data-exall="1">${ts.every((t) => S.open.has(k + t[0])) ? 'اقفل الكل' : 'افتح الكل'}</button></div>
 ${ts.map((t, i) => { const on = Store.get(k, t[0]) === true, op = S.open.has(k + t[0]), nl = t[4].length, hint = /push$/.test(t[0]) ? 'اكتب سطورك هنا' : nl === 1 ? 'لينك واحد' : nl === 2 ? 'لينكين' : nl ? nl + ' لينكات' : t[5] ? 'الخطوات' : ''; return `<div class="task${i === next ? ' next' : ''}"><div class="tk"><button type="button" class="ck" data-task="${t[0]}" aria-pressed="${on}" aria-label="خلصت: ${esc(t[1])}"><i class="${S.last === t[0] && on ? 'pop' : ''}">${TICK(20, '#fff')}</i></button><button type="button" class="ex" data-ex="${t[0]}" aria-expanded="${op}"><span><strong>${esc(t[1])}</strong><small>${esc(op || !hint ? t[2] : hint)}</small></span><time>${t[3]}</time><svg class="ar" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="det" ${op ? '' : 'hidden'}>${/push$/.test(t[0]) ? `<div class="notes">${['اتعلمت إيه؟', 'وقفت في إيه؟', 'هراجع إيه؟'].map((q, j) => `<label for="n${j}">${q}<textarea id="n${j}" data-note="${X.pre}n${j}" rows="1" maxlength="2000"></textarea></label>`).join('')}</div>` : ''}${t[5] ? `<ul class="steps">${t[5].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${links(t[4])}</div></div>`; }).join('')}</section>`;
@@ -179,6 +198,10 @@ ${notes.length ? `<section class="card"><h2 style="font-size:22px">سطورك</h
     else if (D.all) { S.all = !S.all; render(); }
     else if (D.open) { S.at = [S.m, S.d]; show('today'); }
     else if (D.out) { await Store.logout(); }
+    else if (D.undone) { const p = D.undone.split('|'), kk = key(+p[0], +p[1]); Store.put(kk, p[3], Store.get(kk, p[3]) !== true); render(); }
+    else if (D.addextra) { const el = $('#exn'), v = (el && el.value || '').trim(); if (!v) return; const kk = key(...S.at), arr = getExtra(kk); arr.push({ t: v, d: false }); Store.put(kk, 'extra', JSON.stringify(arr)); render(); const e2 = $('#exn'); if (e2) e2.focus(); }
+    else if (D.xtog) { const kk = key(...S.at), arr = getExtra(kk), i = +D.xtog; if (arr[i]) { arr[i].d = !arr[i].d; Store.put(kk, 'extra', JSON.stringify(arr)); render(); } }
+    else if (D.xdel) { const kk = key(...S.at), arr = getExtra(kk); arr.splice(+D.xdel, 1); Store.put(kk, 'extra', JSON.stringify(arr)); render(); }
     else if (D.copy) { const t = $('#bk'); t.value = Store.dump(); try { await navigator.clipboard.writeText(t.value); $('#bkmsg').textContent = 'اتنسخ. الصقه في أي مكان عندك.'; } catch (x) { t.select(); $('#bkmsg').textContent = 'الكود في المربع. انسخه بإيدك.'; } }
     else if (D.paste) { const n = Store.load($('#bk').value.trim()); if (n < 0) $('#bkmsg').textContent = 'الكود مش مظبوط. انسخه كله من النسخة التانية.'; else { b.focus(); render(); $('#bkmsg').textContent = `رجع تقدم ${n} يوم.`; } }
   });
