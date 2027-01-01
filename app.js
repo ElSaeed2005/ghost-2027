@@ -18,10 +18,11 @@
   const tasksOf = (m, d, st) => st === 1 ? backTasks(m, d) : frontTasks(m, d);
   const backTasks = (m, d) => {
     const r = BACK[m][d]; if (!r) return [];
-    const vid = r[6].filter((l) => l[0] === 'play'), doc = r[6].filter((l) => l[0] !== 'play'), t = [];
+    const vid = r[6].filter((l) => l[0] === 'play'), doc = r[6].filter((l) => l[0] !== 'play' && l[0] !== 'pen'), pen = r[6].filter((l) => l[0] === 'pen'), t = [];
     if (vid.length) t.push(['bwatch', 'اتفرج وجرّب الكود', r[4], '6:00', vid]);
     t.push(['bbuild', r[5], vid.length ? 'ده أهم جزء في المحطة' : r[4], vid.length ? '7:30' : '6:00', vid.length ? [] : doc, r[8]]);
     if (vid.length && doc.length) t.splice(1, 0, ['bdoc', 'اقرأ الشرح الرسمي', 'الجزء اللي محتاجه بس', '7:15', doc]);
+    if (pen.length) t.push(['bprob', pen.length > 1 ? 'حل مسألتين النهارده' : 'حل مسألة النهارده', r[9][0] + '، في 25 دقيقة', '8:20', pen, r[9][1]]);
     t.push(['bpush', 'ارفع الشغل واكتب 3 سطور', 'على GitHub، في آخر ربع ساعة', '8:45', [['code', 'افتح GitHub', 'https://github.com/', 'GitHub', 'github.com', 'https://www.google.com/search?q=github']]]);
     return t;
   };
