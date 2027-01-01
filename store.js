@@ -40,7 +40,8 @@ const Store = (() => {
       while (dirty.size) {
         const k = dirty.values().next().value;
         const r = clean(await cloud.one(k));
-        days[k] = merge(days[k] || {}, r); saveLocal();
+        const m = merge(days[k] || {}, r), news = !same(m, days[k] || {});
+        days[k] = m; if (news) { saveLocal(); onChange('data'); }
         const sent = days[k]; dirty.delete(k);
         try { await cloud.put(k, sent); } catch (e) { dirty.add(k); throw e; }
       }
